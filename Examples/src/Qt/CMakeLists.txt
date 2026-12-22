@@ -1,4 +1,4 @@
-# XpressNet Qt (Linux, Windows): the library and the example programs (version 2.0, November 2026)
+# XpressNet Qt (Linux, Windows, macOS): the library and the example programs (version 2.0, November 2026)
 # Build (see Library/src/Qt/Install/Install-Library.md), in this directory:
 #   cmake -S . -B build
 #   cmake --build build

@@ -719,6 +719,25 @@
     <string>&lt;</string>
    </property>
   </widget>
+  <widget class="QPushButton" name="CmdLogfile">
+   <property name="geometry">
+    <rect>
+     <x>40</x>
+     <y>540</y>
+     <width>177</width>
+     <height>33</height>
+    </rect>
+   </property>
+   <property name="font">
+    <font>
+     <family>Arial</family>
+     <pointsize>8</pointsize>
+    </font>
+   </property>
+   <property name="text">
+    <string>Logfile...</string>
+   </property>
+  </widget>
  </widget>
  <customwidgets>
   <customwidget>

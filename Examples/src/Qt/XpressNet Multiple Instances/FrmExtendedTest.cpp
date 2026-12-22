@@ -13,7 +13,7 @@
 //  - USB and serial port: the name of the serial device, for example /dev/ttyUSB0 or /dev/ttyS0 (.NET: a COM port
 //    number). The lists contain the serial ports that Qt finds (QSerialPortInfo); another name can be typed.
 //  - The Timer component TimerMessageCounter is a QTimer.
-//  - The logfile directory is ~/TMC-Logfiles (.NET: C:\Users\Public\TMC-Logfiles).
+//  - What is logged, and the directory of the logfile, can be set with the button Logfile (LogSettings.cpp).
 //  - FormClosed / XpressNet.Dispose() is the destructor (delete XpressNet).
 //  - LabelMasterVersion (a QLabel) has no Click event: the click is caught by eventFilter.
 //  New in version 2.0 (as in .NET): the option Handshake for USB, and the events SendError, InterfaceNichtAdressiert
@@ -22,9 +22,9 @@
 
 #include "FrmExtendedTest.h"
 #include "ui_FrmExtendedTest.h"
+#include "FontSizes.h"
+#include "LogSettings.h"
 #include "Led.h"
-#include "XpressNetLogFile.h"
-#include <QDir>
 #include <QMouseEvent>
 #include <QSerialPortInfo>
 
@@ -74,11 +74,12 @@ static void fillPorts(QComboBox *combo, bool usbFirst, const QString &defaultPor
 FrmExtendedTest::FrmExtendedTest(QWidget *parent) : QWidget(parent), ui(new Ui::FrmExtendedTest)
 {
   ui->setupUi(this);
+  scaleFontSizes(this);                                   // Only macOS
   for (int i = 0; i <= 10; i++) { FB[i] = 0; FS[i] = 0; }
   InitControlArrays();
   XpressNet = new XpressNetClass(this);
-  // Set the directory for logfiles (on Linux the default directory of the library)
-  XpressNet->Logfile->setLogDirectory(QDir(QDir::homePath()).filePath("TMC-Logfiles"));
+  // What is logged, and the directory of the logfile
+  LogSettings::apply(XpressNet);
   // The serial ports that Qt finds, the USB devices first. Another name can be typed
   fillPorts(ui->TxtUsbPort, true, "/dev/ttyUSB0");
   fillPorts(ui->TxtSerialPort, false, "/dev/ttyS0");
@@ -132,6 +133,7 @@ FrmExtendedTest::FrmExtendedTest(QWidget *parent) : QWidget(parent), ui(new Ui::
   connect(ui->Cmdtest, &QPushButton::clicked, this, &FrmExtendedTest::CmdTest_Click);
   connect(ui->CmdAllesAn, &QPushButton::clicked, this, &FrmExtendedTest::CmdAllesAn_Click);
   connect(ui->CmdAllesAus, &QPushButton::clicked, this, &FrmExtendedTest::CmdAllesAus_Click);
+  connect(ui->CmdLogfile, &QPushButton::clicked, this, &FrmExtendedTest::CmdLogfile_Click);
   connect(ui->CmdAlleLoksAnhalten, &QPushButton::clicked, this, &FrmExtendedTest::CmdAlleLoksAnhalten_Click);
   connect(ui->CmdEineLokAnhalten, &QPushButton::clicked, this, &FrmExtendedTest::CmdEineLokAnhalten_Click);
   connect(ui->CmdLokEnter, &QPushButton::clicked, this, &FrmExtendedTest::CmdLokEnter_Click);
@@ -349,6 +351,11 @@ void FrmExtendedTest::CmdTest_Click()
 
   XpressNet->CmdAccessory(751, 1, 0);
   XpressNet->CmdAccessory(753, 0, 1);
+}
+
+void FrmExtendedTest::CmdLogfile_Click()
+{
+  LogSettings::edit(this, XpressNet);
 }
 
 void FrmExtendedTest::CmdAllesAn_Click()

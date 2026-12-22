@@ -54,11 +54,11 @@ De DirectX shader compilers (dxcompiler.dll, dxil.dll) die windeployqt kan toevo
 
 ## Verschillen met de .NET voorbeelden ##
 - De USB poort (en de seriële poort) is de naam van de COM poort, bijvoorbeeld COM3. De lijst bevat de seriële poorten die Qt vindt; een andere naam kan ingetypt worden.
-- De logfiles worden geschreven in `C:\Users\<naam>\TMC-Logfiles` (de voorbeelden stellen die directory in; de standaard directory van de library is `C:\Users\Public\TMC-Logfiles`, zoals bij .NET).
+- De logfiles worden geschreven in `C:\Users\Public\TMC-Logfiles`, zoals bij .NET (voor december 2026: `C:\Users\<naam>\TMC-Logfiles`). Wat er gelogd wordt (fouten, waarschuwingen, een hex dump en een beschrijving van de berichten; standaard: alles) en de directory zijn in te stellen met de knop "Logfile..." (RS-Bus Decoder Scanner: in de preferences), en worden bewaard voor de volgende start (LogSettings.cpp, in ieder voorbeeld gelijk). Bij XpressNet Multiple Instances geldt een wijziging voor het eigen form, en voor de forms die daarna geopend worden.
 - De lampjes zijn een kleine widget (Led.h / Led.cpp, in ieder voorbeeld). Een Led kan ook in de code gemaakt worden, bijvoorbeeld voor een raster met veel lampjes.
 
 ## XpressNet Basic Test ##
-Het basis gebruik van de library: verbinden via TCP/IP of USB, versie informatie opvragen, wissels schakelen (met automatische deactivering), wissel- en RS-Bus terugmeldingen opvragen, en locomotieven en hun functies (F0 t/m F68) besturen. Daarnaast laat het zien hoe de applicatie de directory voor de logfiles kan instellen. Meldingen van de library (SendError, interface nicht / wieder adressiert) staan in de statusregel.
+Het basis gebruik van de library: verbinden via TCP/IP of USB, versie informatie opvragen, wissels schakelen (met automatische deactivering), wissel- en RS-Bus terugmeldingen opvragen, en locomotieven en hun functies (F0 t/m F68) besturen. Daarnaast laat het zien hoe de applicatie kan instellen wat er gelogd wordt, en de directory voor de logfiles. Meldingen van de library (SendError, interface nicht / wieder adressiert) staan in de statusregel.
 
 ## XpressNet Test ##
 Met dit test programma kunnen een groot aantal XpressNet commando's worden getest (ook seriële verbindingen, modeltijd, programmeren en de erweiterte Versionsinformation), en bekeken worden welke responses door de centrale worden verstuurd.

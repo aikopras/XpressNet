@@ -16,6 +16,7 @@
 
 #include "FrmStart.h"
 #include "ui_FrmStart.h"
+#include "FontSizes.h"
 #include "FrmExtendedTest.h"
 #include "FrmZ21Test.h"
 #include <QCloseEvent>
@@ -24,6 +25,7 @@
 FrmStart::FrmStart(QWidget *parent) : QWidget(parent), ui(new Ui::FrmStart)
 {
   ui->setupUi(this);
+  scaleFontSizes(this);                                   // Only macOS
   connect(ui->cmdNewXpressNet, &QPushButton::clicked, this, &FrmStart::cmdNewXpressNet_Click);
   connect(ui->cmdNewZ21, &QPushButton::clicked, this, &FrmStart::cmdNewZ21_Click);
 }

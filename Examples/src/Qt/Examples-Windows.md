@@ -54,11 +54,11 @@ The DirectX shader compilers (dxcompiler.dll, dxil.dll) that windeployqt may add
 
 ## Differences with the .NET examples ##
 - The USB port (and the serial port) is the name of the COM port, for example COM3. The list contains the serial ports that Qt finds; another name can be typed.
-- The logfiles are written to `C:\Users\<name>\TMC-Logfiles` (the examples set this directory; the default directory of the library is `C:\Users\Public\TMC-Logfiles`, as for .NET).
+- The logfiles are written to `C:\Users\Public\TMC-Logfiles`, as for .NET (before December 2026: `C:\Users\<name>\TMC-Logfiles`). What is logged (errors, warnings, a hex dump and a description of the messages; default: everything) and the directory can be set with the button "Logfile..." (RS-Bus Decoder Scanner: in the preferences), and are kept for the next start (LogSettings.cpp, the same in every example). In XpressNet Multiple Instances a change applies to its own form, and to the forms that are opened later.
 - The LEDs are a small widget (Led.h / Led.cpp, in every example). A Led can also be created in the code, for example for a grid of many LEDs.
 
 ## XpressNet Basic Test ##
-The basic use of the library: connecting via TCP/IP or USB, requesting version information, switching accessories (with automatic deactivation), requesting switch and RS-Bus feedback, and controlling locomotives and their functions (F0 to F68). It also shows how the application can set the directory for the logfiles. Messages of the library (SendError, interface nicht / wieder adressiert) are shown in the status line.
+The basic use of the library: connecting via TCP/IP or USB, requesting version information, switching accessories (with automatic deactivation), requesting switch and RS-Bus feedback, and controlling locomotives and their functions (F0 to F68). It also shows how the application can set what is logged, and the directory for the logfiles. Messages of the library (SendError, interface nicht / wieder adressiert) are shown in the status line.
 
 ## XpressNet Test ##
 With this test program a large number of XpressNet commands can be tested (also serial connections, model time, programming and the erweiterte Versionsinformation), and the responses of the command station can be viewed.

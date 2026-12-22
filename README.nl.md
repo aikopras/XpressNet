@@ -12,7 +12,7 @@ Beide delen zijn ingedeeld per code base:
 | Code base | Taal | Te gebruiken met | Library | Voorbeelden |
 |---|---|---|---|---|
 | macOS | Objective-C | macOS applicaties (Xcode) | [src](Library/src/macOS) · [installatie](Library/src/macOS/Install/Installeren-Library.md) | [src](Examples/src/macOS) · [compiled](Examples/compiled/macOS) |
-| Qt | C++ (Qt 6) | Linux en Windows applicaties (Qt, CMake) | [src](Library/src/Qt) · [installatie](Library/src/Qt/Install/Installeren-Library.md) | [src](Examples/src/Qt) · [compiled Windows](Examples/compiled/Windows-Qt) · [compiled Linux](Examples/compiled/Linux-Qt) |
+| Qt | C++ (Qt 6) | Linux, Windows en macOS applicaties (Qt, CMake) | [src](Library/src/Qt) · [installatie](Library/src/Qt/Install/Installeren-Library.md) | [src](Examples/src/Qt) · [compiled Windows](Examples/compiled/Windows-Qt) · [compiled Linux](Examples/compiled/Linux-Qt) · [compiled macOS](Examples/compiled/macOS-Qt) |
 | .NET | C# (.NET Framework 4.7.2) | VB.NET en C# applicaties (Visual Studio 2019 en nieuwer) | [src](Library/src/DotNet) · [installatie](Library/src/DotNet/Install/Installeren-Library.md) | [src](Examples/src/DotNet) · [compiled](Examples/compiled/Windows-DotNet) |
 | VB6 | VB6 (COM DLL) | VB6 applicaties. Via COM ook andere talen (32 en 64 bit) | [src](Library/src/VB6) · [installatie](Library/src/VB6/Install/Installeren-Library.md) | [src](Examples/src/VB6) · [compiled](Examples/compiled/Windows-VB6) |
 

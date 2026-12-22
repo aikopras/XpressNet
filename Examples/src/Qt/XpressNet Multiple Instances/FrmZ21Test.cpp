@@ -10,7 +10,7 @@
 //  Differences with .NET:
 //  - The events of the XpressNet object are Qt signals, connected in the constructor (.NET: Handles).
 //  - The LEDs are Led widgets (Led.cpp); the control array LEDF0F68 is filled in InitControlArrays.
-//  - The logfile directory is ~/TMC-Logfiles (.NET: C:\Users\Public\TMC-Logfiles).
+//  - What is logged, and the directory of the logfile, can be set with the button Logfile (LogSettings.cpp).
 //  - The Timer component TimerMessageCounter is a QTimer.
 //  - FormClosed / XpressNet.Dispose() is the destructor (delete XpressNet).
 //  New in version 2.0 (as in .NET): the status line LabelStatus for the event SendError.
@@ -19,9 +19,9 @@
 
 #include "FrmZ21Test.h"
 #include "ui_FrmZ21Test.h"
+#include "FontSizes.h"
+#include "LogSettings.h"
 #include "Led.h"
-#include "XpressNetLogFile.h"
-#include <QDir>
 
 // VB: IsNumeric. Is the text a number?
 static bool IsNumeric(const QString &text)
@@ -56,11 +56,12 @@ static QString sendErrorName(quint8 Reason)
 FrmZ21Test::FrmZ21Test(QWidget *parent) : QWidget(parent), ui(new Ui::FrmZ21Test)
 {
   ui->setupUi(this);
+  scaleFontSizes(this);                                   // Only macOS
   for (int i = 0; i <= 10; i++) { FB[i] = 0; FS[i] = 0; }
   InitControlArrays();
   XpressNet = new XpressNetClass(this);                   // We only use the XpressNet part of Z21
-  // Set the directory for logfiles (on Linux the default directory of the library)
-  XpressNet->Logfile->setLogDirectory(QDir(QDir::homePath()).filePath("TMC-Logfiles"));
+  // What is logged, and the directory of the logfile
+  LogSettings::apply(XpressNet);
   // Possible lok decoder steps (as in the XpressNet Basic test). The text of the .ui file is kept
   QString steps = ui->ComboLokSteps->currentText();
   ui->ComboLokSteps->addItem("14");
@@ -76,6 +77,7 @@ FrmZ21Test::FrmZ21Test(QWidget *parent) : QWidget(parent), ui(new Ui::FrmZ21Test
   connect(ui->cmdUdpSet, &QPushButton::clicked, this, &FrmZ21Test::cmdUdpSet_Click);
   connect(ui->CmdAllesAn, &QPushButton::clicked, this, &FrmZ21Test::CmdAllesAn_Click);
   connect(ui->CmdAllesAus, &QPushButton::clicked, this, &FrmZ21Test::CmdAllesAus_Click);
+  connect(ui->CmdLogfile, &QPushButton::clicked, this, &FrmZ21Test::CmdLogfile_Click);
   connect(ui->CmdAlleLoksAnhalten, &QPushButton::clicked, this, &FrmZ21Test::CmdAlleLoksAnhalten_Click);
   connect(ui->CmdEineLokAnhalten, &QPushButton::clicked, this, &FrmZ21Test::CmdEineLokAnhalten_Click);
   connect(ui->CmdLokEnter, &QPushButton::clicked, this, &FrmZ21Test::CmdLokEnter_Click);
@@ -119,6 +121,11 @@ void FrmZ21Test::TimerMessageCounter_Timer()
 void FrmZ21Test::cmdUdpSet_Click()
 {
   XpressNet->CmdInitUdp(ui->txtIP->text(), ui->txtUdpPort->text());
+}
+
+void FrmZ21Test::CmdLogfile_Click()
+{
+  LogSettings::edit(this, XpressNet);
 }
 
 void FrmZ21Test::CmdAllesAn_Click()

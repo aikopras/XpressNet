@@ -1723,6 +1723,25 @@
     </property>
    </widget>
   </widget>
+  <widget class="QPushButton" name="CmdLogfile">
+   <property name="geometry">
+    <rect>
+     <x>565</x>
+     <y>142</y>
+     <width>110</width>
+     <height>30</height>
+    </rect>
+   </property>
+   <property name="font">
+    <font>
+     <family>Arial</family>
+     <pointsize>8</pointsize>
+    </font>
+   </property>
+   <property name="text">
+    <string>Logfile...</string>
+   </property>
+  </widget>
  </widget>
  <customwidgets>
   <customwidget>

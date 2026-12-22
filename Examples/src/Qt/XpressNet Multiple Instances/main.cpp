@@ -14,6 +14,10 @@
 int main(int argc, char *argv[])
 {
   QApplication app(argc, argv);
+  QApplication::setApplicationName("XpressNet Multiple Instances");       // The settings are stored under this name
+#ifdef Q_OS_MACOS
+  QApplication::setStyle("Fusion");                       // The buttons of the macOS style do not fit in the forms
+#endif
   FrmStart form;
   form.show();
   return app.exec();

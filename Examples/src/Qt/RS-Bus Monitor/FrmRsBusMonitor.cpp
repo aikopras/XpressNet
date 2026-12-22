@@ -11,17 +11,17 @@
 //  - The events of the XpressNet object are Qt signals, connected in the constructor (.NET: Handles).
 //  - The LEDs are Led widgets (Led.cpp). picPanel is a QWidget, in which the PanelManager draws (PanelManager.cpp).
 //  - The IP address is kept with QSettings, in ~/.config/RS-Bus Monitor/Settings.conf (.NET: SaveSetting / GetSetting).
-//  - The logfile directory is ~/TMC-Logfiles (.NET: C:\Users\Public\TMC-Logfiles).
+//  - What is logged, and the directory of the logfile, can be set with the button Logfile (LogSettings.cpp).
 //  - FormClosed / XpressNet.Dispose() is the destructor (delete XpressNet).
 //  Get RS-Bus data stops after SendError, a new connection, TcpClosedByRemoteHost and TcpError.
 //
 
 #include "FrmRsBusMonitor.h"
 #include "ui_FrmRsBusMonitor.h"
+#include "FontSizes.h"
+#include "LogSettings.h"
 #include "Led.h"
 #include "PanelManager.h"
-#include "XpressNetLogFile.h"
-#include <QDir>
 #include <QSettings>
 
 // VB: IsNumeric. Is the text a number?
@@ -58,9 +58,10 @@ FrmRsBusMonitor::FrmRsBusMonitor(QWidget *parent) : QWidget(parent), ui(new Ui::
 {
   m_PanelManager = nullptr;
   ui->setupUi(this);
+  scaleFontSizes(this);                                   // Only macOS
   XpressNet = new XpressNetClass(this);
-  // Set the directory for logfiles (on Linux the default directory of the library)
-  XpressNet->Logfile->setLogDirectory(QDir(QDir::homePath()).filePath("TMC-Logfiles"));
+  // What is logged, and the directory of the logfile
+  LogSettings::apply(XpressNet);
   // The IP address of the previous connection (the first time: the text of txtIP)
   QSettings settings("RS-Bus Monitor", "Settings");
   ui->txtIP->setText(settings.value("IpAddress", ui->txtIP->text()).toString());
@@ -74,6 +75,7 @@ FrmRsBusMonitor::FrmRsBusMonitor(QWidget *parent) : QWidget(parent), ui(new Ui::
   connect(ui->cmdTcpConnect, &QPushButton::clicked, this, &FrmRsBusMonitor::cmdTcpConnect_Click);
   connect(ui->CmdAllesAn, &QPushButton::clicked, this, &FrmRsBusMonitor::CmdAllesAn_Click);
   connect(ui->CmdAllesAus, &QPushButton::clicked, this, &FrmRsBusMonitor::CmdAllesAus_Click);
+  connect(ui->CmdLogfile, &QPushButton::clicked, this, &FrmRsBusMonitor::CmdLogfile_Click);
   connect(ui->RS2Switch, &QPushButton::clicked, this, &FrmRsBusMonitor::RS2Switch_Click);
   connect(ui->Switch2RS, &QPushButton::clicked, this, &FrmRsBusMonitor::Switch2RS_Click);
   connect(ui->SchaltInfo, &QPushButton::clicked, this, &FrmRsBusMonitor::SchaltInfo_Click);
@@ -120,6 +122,11 @@ void FrmRsBusMonitor::cmdTcpConnect_Click()
   // A new connection stops Get RS-Bus data: the answers on its requests will not come
   GetSchaltInfo = false;
   XpressNet->CmdConnectTcp(ui->txtIP->text(), "5550");
+}
+
+void FrmRsBusMonitor::CmdLogfile_Click()
+{
+  LogSettings::edit(this, XpressNet);
 }
 
 void FrmRsBusMonitor::CmdAllesAn_Click()

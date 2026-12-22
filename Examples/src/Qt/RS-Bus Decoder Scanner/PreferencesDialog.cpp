@@ -9,6 +9,7 @@
 //
 
 #include "PreferencesDialog.h"
+#include "LogSettings.h"
 #include "Settings.h"
 #include "DecoderScanner.h"
 #include <QCheckBox>
@@ -87,6 +88,10 @@ PreferencesDialog::PreferencesDialog(QWidget *parent) : QDialog(parent)
   liftLayout->addWidget(liftIrRsAddress, 2, 1);
   liftLayout->addWidget(note("The IR sensors use this address and the next one. Empty: no IR sensors."), 3, 0, 1, 2);
   layout->addLayout(liftLayout);
+  // The logfile of the library
+  layout->addSpacing(12);
+  logSettings = new LogSettings;
+  layout->addWidget(logSettings);
   // CV overview, OK and Cancel
   layout->addSpacing(12);
   QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -106,5 +111,6 @@ void PreferencesDialog::save()
   s.setValue("liftEnabled", liftEnabled->isChecked());
   s.setValue("liftSwitchAddress", liftSwitchAddress->text().trimmed());
   s.setValue("liftIrRsAddress", liftIrRsAddress->text().trimmed());
+  logSettings->save();
   accept();
 }

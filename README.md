@@ -12,7 +12,7 @@ Both parts are divided per code base:
 | Code base | Language | Use with | Library | Examples |
 |---|---|---|---|---|
 | macOS | Objective-C | macOS applications (Xcode) | [src](Library/src/macOS) · [install](Library/src/macOS/Install/Install-Library.md) | [src](Examples/src/macOS) · [compiled](Examples/compiled/macOS) |
-| Qt | C++ (Qt 6) | Linux and Windows applications (Qt, CMake) | [src](Library/src/Qt) · [install](Library/src/Qt/Install/Install-Library.md) | [src](Examples/src/Qt) · [compiled Windows](Examples/compiled/Windows-Qt) · [compiled Linux](Examples/compiled/Linux-Qt) |
+| Qt | C++ (Qt 6) | Linux, Windows and macOS applications (Qt, CMake) | [src](Library/src/Qt) · [install](Library/src/Qt/Install/Install-Library.md) | [src](Examples/src/Qt) · [compiled Windows](Examples/compiled/Windows-Qt) · [compiled Linux](Examples/compiled/Linux-Qt) · [compiled macOS](Examples/compiled/macOS-Qt) |
 | .NET | C# (.NET Framework 4.7.2) | VB.NET and C# applications (Visual Studio 2019 and newer) | [src](Library/src/DotNet) · [install](Library/src/DotNet/Install/Install-Library.md) | [src](Examples/src/DotNet) · [compiled](Examples/compiled/Windows-DotNet) |
 | VB6 | VB6 (COM DLL) | VB6 applications. Via COM also other languages (32 and 64 bit) | [src](Library/src/VB6) · [install](Library/src/VB6/Install/Install-Library.md) | [src](Examples/src/VB6) · [compiled](Examples/compiled/Windows-VB6) |
 

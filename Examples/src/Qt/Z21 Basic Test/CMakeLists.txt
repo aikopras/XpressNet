@@ -18,8 +18,11 @@ if(NOT TARGET XpressNetQt)
   add_subdirectory(../../../../Library/src/Qt/XpressNetQt XpressNetQt)
 endif()
 
-add_executable(Z21Test WIN32
+add_executable(Z21Test WIN32 MACOSX_BUNDLE
   main.cpp
+  FontSizes.h
+  LogSettings.h
+  LogSettings.cpp
   FrmZ21Test.h
   FrmZ21Test.cpp
   FrmZ21Test.ui
@@ -30,3 +33,20 @@ add_executable(Z21Test WIN32
 target_link_libraries(Z21Test PRIVATE Qt6::Widgets XpressNetQt)
 # The name of the program, the same as in the other versions (VB6, .NET, macOS)
 set_target_properties(Z21Test PROPERTIES OUTPUT_NAME "Z21 Basic Test")
+
+# macOS: the icon (of the Xcode version) and the properties of the application bundle. The identifier differs from that
+# of the Xcode version, so that both versions can be installed on the same Mac
+if(APPLE)
+  set(ICON_FILE ${CMAKE_CURRENT_SOURCE_DIR}/resources/Z21-Basic-Test.icns)
+  target_sources(Z21Test PRIVATE ${ICON_FILE})
+  set_source_files_properties(${ICON_FILE} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(Z21Test PROPERTIES
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/resources/Info.plist.in
+    MACOSX_BUNDLE_ICON_FILE Z21-Basic-Test.icns
+    MACOSX_BUNDLE_GUI_IDENTIFIER AikoPras.Z21-Basic-Test-Qt
+    MACOSX_BUNDLE_BUNDLE_NAME "Z21 Basic Test"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    MACOSX_BUNDLE_COPYRIGHT "Copyright © 2026 Aiko Pras"
+  )
+endif()

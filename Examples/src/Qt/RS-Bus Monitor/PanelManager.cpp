@@ -14,6 +14,7 @@
 //
 
 #include "PanelManager.h"
+#include "FontSizes.h"
 #include <QEvent>
 #include <QFontMetrics>
 #include <QPainter>
@@ -141,7 +142,8 @@ void PanelManager::InitializeColors()
 // Linux: Arial (Liberation Sans), as in the .ui files of the examples (VB6: MS Sans Serif)
 void PanelManager::InitializeFont()
 {
-  m_Font = QFont("Arial", 10);
+  m_Font = QFont("Arial");
+  m_Font.setPointSizeF(10 * FONT_SCALE);                  // macOS: see FontSizes.h
   m_Font.setBold(true);
 }
 

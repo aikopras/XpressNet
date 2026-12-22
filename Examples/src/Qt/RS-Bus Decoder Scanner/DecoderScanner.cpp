@@ -11,6 +11,7 @@
 
 #include "DecoderScanner.h"
 #include "XpressNet.h"
+#include "LogSettings.h"
 #include <algorithm>
 
 #define CONNECT_TIMEOUT_TIME 5.0                // Seconds to wait for the connections with the Lenz interfaces
@@ -265,6 +266,7 @@ void DecoderScanner::start(const QStringList &ipAddresses, const QList<int> &cvN
     station->ipAddress = ipAddress;
     XpressNetClass *xpressNet = new XpressNetClass(this);
     station->XpressNet = xpressNet;
+    LogSettings::apply(xpressNet);
     connect(xpressNet, &XpressNetClass::InterfaceConnected, this, [this, station]() {
       stationConnected(station, true, QString()); });
     connect(xpressNet, &XpressNetClass::TcpClosedByRemoteHost, this, [this, station]() {

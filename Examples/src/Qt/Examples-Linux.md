@@ -1,5 +1,5 @@
 # Examples (Qt: Linux)
-This directory contains example applications in C++ (Qt 6 Widgets) that use the library XpressNetQt. They are the same examples as for [.NET](../DotNet/Examples.md): the layout of the forms (the .ui files) is converted from the .NET forms, and the code follows the .NET code. The .ui files can be changed with Qt Designer (or Qt Creator). The same source code is used for Windows, see [Examples-Windows.md](Examples-Windows.md).
+This directory contains example applications in C++ (Qt 6 Widgets) that use the library XpressNetQt. They are the same examples as for [.NET](../DotNet/Examples.md): the layout of the forms (the .ui files) is converted from the .NET forms, and the code follows the .NET code. The .ui files can be changed with Qt Designer (or Qt Creator). The same source code is used for Windows and macOS, see [Examples-Windows.md](Examples-Windows.md) and [Examples-macOS.md](Examples-macOS.md).
 
 The compiled programs for Linux (x86-64, Qt 6) are in [Examples/compiled/Linux-Qt](../../compiled/Linux-Qt), one zip file per example; Qt 6 must be installed (see the [installation manual](../../../Library/src/Qt/Install/Install-Library.md)). The program names are the same in all versions of the library (VB6, .NET, macOS, Windows and Linux); because of the spaces, a name must be put between quotes in the terminal.
 
@@ -36,11 +36,11 @@ The library is built as well. All examples can also be built together, without z
 
 ## Differences with the .NET examples ##
 - The USB port (and the serial port) is the name of the serial device, for example /dev/ttyUSB0. The list contains the serial ports that Qt finds; another name can be typed.
-- The logfiles are written to ~/TMC-Logfiles.
+- The logfiles are written to `~/TMC-Logfiles`. What is logged (errors, warnings, a hex dump and a description of the messages; default: everything) and the directory can be set with the button "Logfile..." (RS-Bus Decoder Scanner: in the preferences), and are kept for the next start (LogSettings.cpp, the same in every example). In XpressNet Multiple Instances a change applies to its own form, and to the forms that are opened later.
 - The LEDs are a small widget (Led.h / Led.cpp, in every example). A Led can also be created in the code, for example for a grid of many LEDs.
 
 ## XpressNet Basic Test ##
-The basic use of the library: connecting via TCP/IP or USB, requesting version information, switching accessories (with automatic deactivation), requesting switch and RS-Bus feedback, and controlling locomotives and their functions (F0 to F68). It also shows how the application can set the directory for the logfiles. Messages of the library (SendError, interface nicht / wieder adressiert) are shown in the status line.
+The basic use of the library: connecting via TCP/IP or USB, requesting version information, switching accessories (with automatic deactivation), requesting switch and RS-Bus feedback, and controlling locomotives and their functions (F0 to F68). It also shows how the application can set what is logged, and the directory for the logfiles. Messages of the library (SendError, interface nicht / wieder adressiert) are shown in the status line.
 
 ## XpressNet Test ##
 With this test program a large number of XpressNet commands can be tested (also serial connections, model time, programming and the erweiterte Versionsinformation), and the responses of the command station can be viewed.

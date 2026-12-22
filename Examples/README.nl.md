@@ -19,7 +19,7 @@ Per code base:
 | Code base | Source en beschrijving | Gecompileerd |
 |---|---|---|
 | macOS (Xcode) | [src/macOS](src/macOS/Voorbeelden.md) | [compiled/macOS](compiled/macOS) |
-| Qt (CMake) | [src/Qt](src/Qt) ([Windows](src/Qt/Voorbeelden-Windows.md), [Linux](src/Qt/Voorbeelden-Linux.md)) | [compiled/Windows-Qt](compiled/Windows-Qt), [compiled/Linux-Qt](compiled/Linux-Qt) |
+| Qt (CMake) | [src/Qt](src/Qt) ([Windows](src/Qt/Voorbeelden-Windows.md), [Linux](src/Qt/Voorbeelden-Linux.md), [macOS](src/Qt/Voorbeelden-macOS.md)) | [compiled/Windows-Qt](compiled/Windows-Qt), [compiled/Linux-Qt](compiled/Linux-Qt), [compiled/macOS-Qt](compiled/macOS-Qt) |
 | .NET (VB.NET) | [src/DotNet](src/DotNet/Voorbeelden.md) | [compiled/Windows-DotNet](compiled/Windows-DotNet) |
 | VB6 | [src/VB6](src/VB6/Voorbeelden.md) | [compiled/Windows-VB6](compiled/Windows-VB6) |
 

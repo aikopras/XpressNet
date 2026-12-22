@@ -5249,6 +5249,25 @@
     <string>Handshake</string>
    </property>
   </widget>
+  <widget class="QPushButton" name="CmdLogfile">
+   <property name="geometry">
+    <rect>
+     <x>902</x>
+     <y>580</y>
+     <width>90</width>
+     <height>26</height>
+    </rect>
+   </property>
+   <property name="font">
+    <font>
+     <family>Arial</family>
+     <pointsize>8</pointsize>
+    </font>
+   </property>
+   <property name="text">
+    <string>Logfile...</string>
+   </property>
+  </widget>
  </widget>
  <customwidgets>
   <customwidget>

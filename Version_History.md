@@ -1,5 +1,12 @@
 # Version history
 
+## Qt examples (December 2026)
+The library itself is unchanged (version 2.0).
+
+- All Qt examples: what is logged (errors, warnings, hex dump of the messages, description of the messages) and the directory of the logfile can be set, with the button "Logfile..." or, for the RS-Bus Decoder Scanner (version 1.1), in the preferences. By default everything is logged, as before.
+- All Qt examples now use the default directory of the library for the logfiles. On Windows this is `%PUBLIC%\TMC-Logfiles` (previously, except for the RS-Bus Decoder Scanner, `TMC-Logfiles` in the home directory); on Linux it is unchanged.
+- The Qt examples can also be built for macOS, with `build-macos.sh` (see Examples-macOS.md). The Xcode examples are unchanged.
+
 ## Repository structure (November 2026)
 The library itself is unchanged (version 2.0); the repository is reorganised, with equal attention for the library and the examples.
 

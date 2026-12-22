@@ -17,6 +17,7 @@
 
 class QLineEdit;
 class QCheckBox;
+class LogSettings;
 
 class PreferencesDialog : public QDialog
 {
@@ -38,6 +39,7 @@ private:
   QCheckBox *liftEnabled;
   QLineEdit *liftSwitchAddress;
   QLineEdit *liftIrRsAddress;
+  LogSettings *logSettings;                               // What is logged, and the directory of the logfile
 };
 
 #endif // PREFERENCESDIALOG_H

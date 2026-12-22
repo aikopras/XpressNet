@@ -32,6 +32,7 @@ private slots:
   void cmdTcpConnect_Click();
   void CmdAllesAn_Click();
   void CmdAllesAus_Click();
+  void CmdLogfile_Click();
   void RS2Switch_Click();
   void Switch2RS_Click();
   void SchaltInfo_Click();

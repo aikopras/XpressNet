@@ -47,6 +47,7 @@ private slots:
   void CmdTest_Click();
   void CmdAllesAn_Click();
   void CmdAllesAus_Click();
+  void CmdLogfile_Click();
   void CmdAlleLoksAnhalten_Click();
   void CmdEineLokAnhalten_Click();
   void CmdLokEnter_Click();

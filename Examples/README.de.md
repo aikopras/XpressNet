@@ -19,7 +19,7 @@ Pro Codebasis (die Beschreibungen gibt es auf Englisch und Niederländisch):
 | Codebasis | Quellcode und Beschreibung | Kompiliert |
 |---|---|---|
 | macOS (Xcode) | [src/macOS](src/macOS/Examples.md) | [compiled/macOS](compiled/macOS) |
-| Qt (CMake) | [src/Qt](src/Qt) ([Windows](src/Qt/Examples-Windows.md), [Linux](src/Qt/Examples-Linux.md)) | [compiled/Windows-Qt](compiled/Windows-Qt), [compiled/Linux-Qt](compiled/Linux-Qt) |
+| Qt (CMake) | [src/Qt](src/Qt) ([Windows](src/Qt/Examples-Windows.md), [Linux](src/Qt/Examples-Linux.md), [macOS](src/Qt/Examples-macOS.md)) | [compiled/Windows-Qt](compiled/Windows-Qt), [compiled/Linux-Qt](compiled/Linux-Qt), [compiled/macOS-Qt](compiled/macOS-Qt) |
 | .NET (VB.NET) | [src/DotNet](src/DotNet/Examples.md) | [compiled/Windows-DotNet](compiled/Windows-DotNet) |
 | VB6 | [src/VB6](src/VB6/Examples.md) | [compiled/Windows-VB6](compiled/Windows-VB6) |
 
