@@ -9,7 +9,6 @@
 //
 
 #include "Settings.h"
-#include "DecoderScanner.h"
 #include <QRegularExpression>
 
 QSettings &Settings::settings()
@@ -24,6 +23,11 @@ void Settings::checkDefaults()
   // The IP addresses: the default address of the Lenz interface for the first command station
   for (int number = 1; number <= MAX_STATIONS; number++) {
     if (!s.contains(ipKey(number))) s.setValue(ipKey(number), (number == 1) ? "192.168.0.200" : "");
+    // Everything on, except IO24: these decoders are only used by the TMC
+    if (!s.contains(pomKey(POM_ACCESSORY, number))) s.setValue(pomKey(POM_ACCESSORY, number), true);
+    if (!s.contains(pomKey(POM_GBM, number))) s.setValue(pomKey(POM_GBM, number), true);
+    if (!s.contains(pomKey(POM_IO24, number))) s.setValue(pomKey(POM_IO24, number), false);
+    if (!s.contains(rsBusKey(number))) s.setValue(rsBusKey(number), true);
   }
   if (!s.contains("cvOther")) {
     for (int cv : defaultCvs) s.setValue(checkedKey(cv), true);
@@ -36,10 +40,22 @@ void Settings::checkDefaults()
   if (!s.contains("liftIrRsAddress")) s.setValue("liftIrRsAddress", "124");
 }
 
-QStringList Settings::ipAddresses()
+QString Settings::pomKey(pomType_t type, int number)
 {
-  QStringList list;
-  for (int number = 1; number <= MAX_STATIONS; number++) list.append(settings().value(ipKey(number)).toString());
+  static const char *names[NUMBER_OF_POM_TYPES] = {"pomAccessoryStation%1", "pomGbmStation%1", "pomIo24Station%1"};
+  return QString(names[type]).arg(number);
+}
+
+QList<StationSettings> Settings::stations()
+{
+  QList<StationSettings> list;
+  for (int number = 1; number <= MAX_STATIONS; number++) {
+    StationSettings station;
+    station.ipAddress = settings().value(ipKey(number)).toString().trimmed();
+    for (int type = 0; type < NUMBER_OF_POM_TYPES; type++) station.pom[type] = settings().value(pomKey((pomType_t)type, number)).toBool();
+    station.rsBus = settings().value(rsBusKey(number)).toBool();
+    list.append(station);
+  }
   return list;
 }
 

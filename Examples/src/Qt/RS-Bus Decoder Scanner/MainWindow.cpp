@@ -293,7 +293,7 @@ void MainWindow::pushedScan()
   createColumns();
   scanDate = QDateTime::currentDateTime();
   progressBar->setValue(0);
-  scanner->start(Settings::ipAddresses(), Settings::chosenCvs(), Settings::liftPomAddress(), Settings::liftIrAddress());
+  scanner->start(Settings::stations(), Settings::chosenCvs(), Settings::liftPomAddress(), Settings::liftIrAddress());
   showTable();
   updateButtons();
 }

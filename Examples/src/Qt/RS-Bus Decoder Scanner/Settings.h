@@ -8,6 +8,10 @@
 //  The preferences, with QSettings (Windows: registry HKEY_CURRENT_USER\Software\RS-Bus Decoder Scanner\Settings,
 //  Linux: ~/.config/RS-Bus Decoder Scanner/Settings.conf). The keys are the same as in the macOS version:
 //  - ipAddressStation1 .. ipAddressStation5: the IP addresses of the command stations (empty = not used)
+//  Qt version only:
+//  - pomAccessoryStation1 .. 5, pomGbmStation1 .. 5, pomIo24Station1 .. 5: send PoM messages to these decoders
+//  - rsBusStation1 .. rsBusStation5: listen to the RS-Bus of the command station
+//  Both versions:
 //  - cvChecked<n>: the common CVs that are shown in the table; cvOther: the other CVs, as numbers ("33, 34")
 //  - liftEnabled, liftSwitchAddress, liftIrRsAddress: the lift decoder
 //  - columnOrder, columnWidths: the order and widths of the columns; geometry: the size and position of the window
@@ -16,6 +20,7 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
+#include "DecoderScanner.h"
 #include <QSettings>
 #include <QStringList>
 #include <QList>
@@ -39,8 +44,10 @@ public:
   static QSettings &settings();
   static void checkDefaults();                            // Each setting that does not exist yet gets its default value
   static QString ipKey(int number) { return QString("ipAddressStation%1").arg(number); }
+  static QString pomKey(pomType_t type, int number);
+  static QString rsBusKey(int number) { return QString("rsBusStation%1").arg(number); }
   static QString checkedKey(int cv) { return QString("cvChecked%1").arg(cv); }
-  static QStringList ipAddresses();                       // The IP addresses of the command stations 1..5
+  static QList<StationSettings> stations();               // The settings of the command stations 1..5
   static QList<int> cvsInText(const QString &text);       // The CV numbers in a text, in the given order, once each
   static QList<int> chosenCvs();                          // The checked common CVs, then the other CVs
   static int liftPomAddress();                            // 0 = the lift decoder is not included

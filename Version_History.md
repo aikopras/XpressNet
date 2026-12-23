@@ -5,6 +5,13 @@ The library itself is unchanged (version 2.0).
 
 - All Qt examples: what is logged (errors, warnings, hex dump of the messages, description of the messages) and the directory of the logfile can be set, with the button "Logfile..." or, for the RS-Bus Decoder Scanner (version 1.1), in the preferences. By default everything is logged, as before.
 - All Qt examples now use the default directory of the library for the logfiles. On Windows this is `%PUBLIC%\TMC-Logfiles` (previously, except for the RS-Bus Decoder Scanner, `TMC-Logfiles` in the home directory); on Linux it is unchanged.
+- RS-Bus Decoder Scanner 1.2 (Qt):
+  - For each command station can be set in the preferences to which decoders PoM messages are sent: Accessory, GBM and/or IO24. The TT bits of the RS-Bus messages now only determine the order in which the PoM addresses are tried. Decoders with a PoM address that does not follow from the TT bits are therefore found as well.
+  - The TMC 24 Channel IO decoder (IO24, PoM address 5000 + first RS-Bus address) is supported. It is shown as one decoder with three RS-Bus addresses.
+  - For each command station can be set whether we listen to its RS-Bus. Some command stations without RS-Bus (for example the Yamorc YD7010) report feedback decoders that do not exist.
+  - A name, such as `YD7010.local`, can be used instead of an IP address. Previously the connection could fail on macOS, since the lookup of such a name may take 5 seconds.
+  - The preferences window is divided into tabs, so that it fits on a smaller screen.
+  - macOS: a scan is no longer slowed down if the window is not visible (App Nap).
 - The Qt examples can also be built for macOS, with `build-macos.sh` (see Examples-macOS.md). The Xcode examples are unchanged.
 
 ## Repository structure (November 2026)

@@ -12,20 +12,26 @@
 #include "DecoderScanner.h"
 #include "XpressNet.h"
 #include "LogSettings.h"
+#include "HostLookup.h"
+#include "AppNap.h"
 #include <algorithm>
 
-#define CONNECT_TIMEOUT_TIME 5.0                // Seconds to wait for the connections with the Lenz interfaces
+#define CONNECT_TIMEOUT_TIME 15.0               // Seconds to wait for the address lookup and the connection (library: 5 s)
 #define RSBUS_TIMEOUT_TIME 20.0                 // Seconds to wait for the RS-Bus data of one command station
 #define POM_TIMEOUT_TIME 1.0                    // Seconds to wait for the RS-Bus answer on a PoM read (as Decoder-POM)
 #define MAX_ATTEMPTS 2                          // Number of PoM reads per CV (per command station for CV7)
 #define QUIET_TIME 0.5                          // Seconds to ignore all answers after a timeout or a bad value
 #define FEC_GUARD_TIME 0.3                      // Seconds to ignore repeated answers (CV7 and RSFEC > 0)
 #define MAX_REREADS 2                           // Number of extra reads of a CV with a value that is not possible
-#define ACCESSORY_POM_OFFSET 6999               // PoM address = 6999 + RS-Bus address (CV10 = decoder address + 1)
-#define FEEDBACK_POM_OFFSET 6000                // PoM address = 6000 + RS-Bus address (as Programmer GBM-POM)
 #define RS_BUS_FEEDBACK_ADDRESS 128             // The RS-Bus address for the PoM answers
 #define RSBUS_PART 32                           // RS-Bus addresses per Get RS-Bus data request (see nextRsStation)
 #define PROGRESS_RSBUS 10.0                     // Part (%) of the progress bar for step 2; step 3 takes the rest
+
+// PoM address = offset + RS-Bus address, in the order of pomType_t:
+// - Accessory: 6999 (7000 + decoder address, with CV10 = decoder address + 1)
+// - GBM: 6000 (as Programmer GBM-POM)
+// - IO24: 5000 (Offset_PoM (CV37) * 100; the RS-Bus address is the first of its three RS-Bus addresses)
+static const int pomOffsets[NUMBER_OF_POM_TYPES] = {6999, 6000, 5000};
 
 // The names of the CVs, as in CvValues.h of the AP_DCC_Decoder_Core library
 #define myAddrL        1
@@ -51,8 +57,7 @@ ScannedDecoder::ScannedDecoder()
 int ScannedDecoder::pomAddress() const
 {
   if (givenPomAddress > 0) return givenPomAddress;
-  if (rsBusType == ACCESSORY_DECODER) return rsAddress + ACCESSORY_POM_OFFSET;
-  return rsAddress + FEEDBACK_POM_OFFSET;
+  return rsAddress + pomOffsets[pomType];
 }
 
 void ScannedDecoder::setCv(int cvNumber, int value)
@@ -75,14 +80,15 @@ QString ScannedDecoder::cvText(int cvNumber) const
   return QString::number(value);
 }
 
-// The number of switches of an accessory decoder. Decoders with version < 20 have 4 switches. From version 20,
+// The number of switches of an accessory decoder. An IO24 has 24 (6 decoder addresses). Decoders with version < 20 have 4 switches. From version 20,
 // as AVR-Servo-3-6.ino: SwitchType (CV36) 1 (DKW) = 2 switches, 2 (double crossover) = 4 switches, otherwise
 // SwitchCount (CV35). SwitchCount 0, 255 or above the board maximum means: the board maximum.
 // A GBM with relays board (DecType 50) has 4 relays (NUMBER_OF_DEVICES in global.h of the GBM firmware).
 // The lift decoder (DecType 24) listens to 3 decoder addresses = 12 switch addresses (Lift_Main.ino)
 int ScannedDecoder::numberOfSwitches() const
 {
-  if (rsBusType != ACCESSORY_DECODER) return (cvStore[DecType] == 50) ? 4 : -1;
+  if (pomType == POM_IO24) return 24;
+  if (pomType == POM_GBM) return (cvStore[DecType] == 50) ? 4 : -1;
   int cv7 = cvStore[version];
   if (cv7 < 0) return -1;
   if (cvStore[DecType] == 24) return 12;
@@ -103,11 +109,13 @@ int ScannedDecoder::numberOfSwitches() const
 }
 
 // An RS-Bus address holds 4 switches (2 bits each). With SkipUnEven each switch has its own nibble (2 per address).
-// The lift decoder uses two RS-Bus addresses: myRSAddr and myRSAddr + 1 (feedback.cpp of Lift_Main)
+// The lift decoder uses two RS-Bus addresses: myRSAddr and myRSAddr + 1 (feedback.cpp of Lift_Main).
+// An IO24 always uses three RS-Bus addresses, also if some of its ports are outputs (rsBus.cpp of the IO24)
 int ScannedDecoder::rsAddressCount() const
 {
   if (liftIr) return 2;                         // RS_AddresLow and RS_AddresHigh (mySettings.h of Lift_IR)
-  if (rsBusType != ACCESSORY_DECODER) return 1;
+  if (pomType == POM_IO24) return 3;
+  if (pomType == POM_GBM) return 1;
   if (cvStore[DecType] == 24) return 2;
   int switches = numberOfSwitches();
   if (switches <= 0) return 1;
@@ -135,13 +143,13 @@ QString ScannedDecoder::accessoryAddressText() const
   int cv7 = cvStore[version];
   int cv27 = cvStore[DecType];
   int decoderAddress;
-  if (rsBusType != ACCESSORY_DECODER) {
+  if (pomType == POM_GBM) {
     if (cv27 < 0) return "?";
     if (cv27 != 50) return "";                  // 50: GBM with relays board
   }
   if ((cv1 < 0) || (cv9 < 0) || (cv7 < 0)) return "?";
   if (cv9 & 0x80) return "-";
-  if (rsBusType == ACCESSORY_DECODER) {
+  if (pomType != POM_GBM) {
     // Decoders with version >= 16: decoderAddress = CV9 << 6 + CV1 - 1 (as Programmer Decoder-POM).
     // The lift decoder has version 12, but uses storedAddress() of AP_DCC_Decoder_Core, which also subtracts 1
     decoderAddress = ((cv9 & 0x7F) << 6) | cv1;
@@ -151,7 +159,7 @@ QString ScannedDecoder::accessoryAddressText() const
   if (decoderAddress < 0) return "-";
   int first = decoderAddress * 4 + 1;
   int switches = numberOfSwitches();
-  if ((cvStore[SkipUnEven] == 1) && (cv27 != 24)) switches = switches * 2;
+  if ((cvStore[SkipUnEven] == 1) && (cv27 != 24) && (pomType != POM_IO24)) switches = switches * 2;
   return QString("%1-%2").arg(first).arg(first + switches - 1);
 }
 
@@ -236,7 +244,7 @@ ScannedDecoder *DecoderScanner::newDecoder()
 // ************************************************************************************************************
 // ************************************************ START AND STOP ********************************************
 // ************************************************************************************************************
-void DecoderScanner::start(const QStringList &ipAddresses, const QList<int> &cvNumbers, int pomAddress, int irAddress)
+void DecoderScanner::start(const QList<StationSettings> &stationSettings, const QList<int> &cvNumbers, int pomAddress, int irAddress)
 {
   if (phase != IDLE) return;
   // The objects of the previous scan
@@ -258,12 +266,11 @@ void DecoderScanner::start(const QStringList &ipAddresses, const QList<int> &cvN
   lastSuccessfulStation = 0;
   // Step 1: create a XpressNet object for every IP address, and open the connection. The events of the XpressNet
   // objects are connected to lambda functions, that add the station
-  for (int i = 0; i < ipAddresses.count(); i++) {
-    QString ipAddress = ipAddresses[i].trimmed();
-    if (ipAddress.isEmpty()) continue;
+  for (int i = 0; i < stationSettings.count(); i++) {
+    if (stationSettings[i].ipAddress.isEmpty()) continue;
     Station *station = new Station;
     station->number = i + 1;
-    station->ipAddress = ipAddress;
+    station->settings = stationSettings[i];
     XpressNetClass *xpressNet = new XpressNetClass(this);
     station->XpressNet = xpressNet;
     LogSettings::apply(xpressNet);
@@ -291,9 +298,15 @@ void DecoderScanner::start(const QStringList &ipAddresses, const QList<int> &cvN
     return;
   }
   phase = CONNECTING;
+  AppNap::prevent();
   emit scannerStatus(QString("Connecting to %1 command station(s) .....").arg(stations.count()), 0);
-  for (Station *station : stations) station->XpressNet->CmdConnectTcp(station->ipAddress, "5550");
-  // A connection may already have failed in CmdConnectTcp (for example: an invalid IP address)
+  const QList<Station *> toConnect = stations;            // A copy: finish empties stations
+  for (Station *station : toConnect) {
+    if (phase != CONNECTING) break;
+    HostLookup::start(station->settings.ipAddress, station->XpressNet, [this, station](QString address) {
+      addressFound(station, address); });
+  }
+  // A connection may already have failed in CmdConnectTcp
   if (phase == CONNECTING) startTimeout(CONNECT_TIMEOUT_TIME, CONNECT_TIMEOUT);
 }
 
@@ -317,6 +330,7 @@ void DecoderScanner::finish(const QString &text)
 {
   timer.stop();
   phase = IDLE;
+  AppNap::allow();
   waitingForAnswer = false;
   for (Station *station : stations) {
     disconnect(station->XpressNet, nullptr, this, nullptr);     // Later events are ignored
@@ -352,6 +366,7 @@ void DecoderScanner::timerFired()
     case POM_TIMEOUT:     pomTimeout(); break;
     // The next step after the quiet time or the FEC guard time. In the meantime all answers are ignored
     case RESEND:          if (phase == POM_READ) sendPomRead(); break;
+    case NEXT_CANDIDATE:  if (phase == POM_READ) startCandidate(); break;
     case NEXT_CV:         if (phase == POM_READ) nextCv(); break;
     case NEXT_DECODER:    if (phase == POM_READ) nextDecoder(); break;
   }
@@ -361,13 +376,21 @@ void DecoderScanner::timerFired()
 // ************************************************************************************************************
 // ******************************************** STEP 1: CONNECT ***********************************************
 // ************************************************************************************************************
+// The IP address is known (immediately, or after the lookup of the name): open the connection
+void DecoderScanner::addressFound(Station *station, const QString &address)
+{
+  if ((phase != CONNECTING) || station->connectDone) return;        // Stopped, or too late
+  if (address.isEmpty()) stationConnected(station, false, "Host not found");
+  else station->XpressNet->CmdConnectTcp(address, "5550");
+}
+
 void DecoderScanner::stationConnected(Station *station, bool ok, const QString &text)
 {
   if (phase == CONNECTING) {
     if (station->connectDone) return;
     station->connectDone = true;
     station->connected = ok;
-    if (!ok) problems.append(QString("Command station %1 (%2): %3").arg(station->number).arg(station->ipAddress, text));
+    if (!ok) problems.append(QString("Command station %1 (%2): %3").arg(station->number).arg(station->settings.ipAddress, text));
     for (Station *s : stations) if (!s->connectDone) return;
     startRsBusData();
     return;
@@ -375,7 +398,7 @@ void DecoderScanner::stationConnected(Station *station, bool ok, const QString &
   // The connection is closed during the scan. Step 3 continues with the other stations (via the timeouts)
   if (!ok && station->connected) {
     station->connected = false;
-    problems.append(QString("Command station %1 (%2): %3").arg(station->number).arg(station->ipAddress, text));
+    problems.append(QString("Command station %1 (%2): %3").arg(station->number).arg(station->settings.ipAddress, text));
     if ((phase == RSBUS_DATA) && (station == stations[rsStationIndex])) nextRsStation();
   }
 }
@@ -387,7 +410,7 @@ void DecoderScanner::connectTimeout()
     if (!station->connectDone) {
       station->connectDone = true;
       station->connected = false;
-      problems.append(QString("Command station %1 (%2): no connection").arg(station->number).arg(station->ipAddress));
+      problems.append(QString("Command station %1 (%2): no connection").arg(station->number).arg(station->settings.ipAddress));
     }
   }
   startRsBusData();
@@ -400,10 +423,25 @@ void DecoderScanner::connectTimeout()
 void DecoderScanner::startRsBusData()
 {
   timer.stop();
-  numberConnected = 0;
-  for (Station *station : stations) if (station->connected) numberConnected++;
+  int numberConnected = 0;
+  int numberPom = 0;
+  numberRsBus = 0;
+  for (Station *station : stations) {
+    if (!station->connected) continue;
+    numberConnected++;
+    if (station->settings.rsBus) numberRsBus++;
+    for (bool pom : station->settings.pom) if (pom) numberPom++;
+  }
   if (numberConnected == 0) {
     finish("No connection with any command station");
+    return;
+  }
+  if (numberRsBus == 0) {
+    finish("No connection with a command station with RS-Bus (see the preferences)");
+    return;
+  }
+  if (numberPom == 0) {
+    finish("No connection with a command station for PoM (see the preferences)");
     return;
   }
   phase = RSBUS_DATA;
@@ -421,7 +459,8 @@ void DecoderScanner::nextRsStation()
   timer.stop();
   if (rsStationIndex >= 0) rsStationsDone++;
   rsStationIndex++;
-  while ((rsStationIndex < stations.count()) && !stations[rsStationIndex]->connected) rsStationIndex++;
+  while ((rsStationIndex < stations.count()) &&
+         !(stations[rsStationIndex]->connected && stations[rsStationIndex]->settings.rsBus)) rsStationIndex++;
   if (rsStationIndex >= stations.count()) {
     startPom();
     return;
@@ -445,19 +484,19 @@ void DecoderScanner::requestFeedbacks(Station *station, int firstAddress, int la
 void DecoderScanner::showRsBusProgress(int rsAddress)
 {
   Station *station = stations[rsStationIndex];
-  QString text = QString("Command station %1 (%2): requesting RS-Bus data .....").arg(station->number).arg(station->ipAddress);
-  double progress = PROGRESS_RSBUS * (rsStationsDone + rsAddress / 128.0) / numberConnected;
+  QString text = QString("Command station %1 (%2): requesting RS-Bus data .....").arg(station->number).arg(station->settings.ipAddress);
+  double progress = PROGRESS_RSBUS * (rsStationsDone + rsAddress / 128.0) / numberRsBus;
   emit scannerStatus(text, progress);
 }
 
 void DecoderScanner::rsBusTimeout()
 {
   Station *station = stations[rsStationIndex];
-  problems.append(QString("Command station %1 (%2): RS-Bus data incomplete").arg(station->number).arg(station->ipAddress));
+  problems.append(QString("Command station %1 (%2): RS-Bus data incomplete").arg(station->number).arg(station->settings.ipAddress));
   nextRsStation();
 }
 
-// An answer during step 2: TT=01 (accessory decoder) and TT=10 (GBM) are stored. RS-Bus address 128 is skipped,
+// An answer during step 2: TT=01 (accessory decoder) and TT=10 (GBM, IO24) are stored. RS-Bus address 128 is skipped,
 // since it holds the PoM answers
 void DecoderScanner::rsBusAnswer(Station *station, int rsAddress, int ttBits)
 {
@@ -490,7 +529,7 @@ void DecoderScanner::rsBusAnswer(Station *station, int rsAddress, int ttBits)
 // ************************************************************************************************************
 // ********************************************** STEP 3: POM *************************************************
 // ************************************************************************************************************
-// Sort order: first the accessory decoders, then the GBMs; per type on RS-Bus address
+// Sort order: first the decoders with TT=01, then those with TT=10; per type on RS-Bus address
 static bool compareFound(const ScannedDecoder *d1, const ScannedDecoder *d2)
 {
   if (d1->rsBusType != d2->rsBusType) return d1->rsBusType < d2->rsBusType;
@@ -499,8 +538,8 @@ static bool compareFound(const ScannedDecoder *d1, const ScannedDecoder *d2)
 }
 
 // A value that is not possible, according to the ranges in CvValues.h of the AP_DCC_Decoder_Core library.
-// CV35 and CV36 differ between accessory decoders and GBMs, and are only checked for accessory decoders
-static bool isPlausible(int cv, int value, rsBusType_t type)
+// CV35 and CV36 differ per kind of decoder, and are only checked for accessory decoders
+static bool isPlausible(int cv, int value, pomType_t type)
 {
   switch (cv) {
     case version:     return (value >= 8);
@@ -510,7 +549,7 @@ static bool isPlausible(int cv, int value, rsBusType_t type)
     case RSFEC:       return (value <= 2);
     case DecType:     return !ScannedDecoder::typeName(value).isEmpty();
     case SkipUnEven:  return (value <= 1);
-    case SwitchType:  return (type != ACCESSORY_DECODER) || (value <= 2);
+    case SwitchType:  return (type != POM_ACCESSORY) || (value <= 2);
   }
   return true;
 }
@@ -544,34 +583,85 @@ void DecoderScanner::nextDecoder()
     finish(QString("Scan ready: %1 decoder(s) answered via PoM").arg(decoderList.count()));
     return;
   }
-  // The stations to try for CV7: the last successful one first, then the others
-  candidates.clear();
-  for (Station *station : stations)
-    if (station->connected && (station->number == lastSuccessfulStation)) candidates.append(station);
-  for (Station *station : stations)
-    if (station->connected && (station->number != lastSuccessfulStation)) candidates.append(station);
-  if (candidates.isEmpty()) {
+  bool connected = false;
+  for (Station *station : stations) if (station->connected) connected = true;
+  if (!connected) {
     finish("No connection with any command station");
     return;
   }
-  // First CV7 only. The other CVs are added once CV7 has been received (see buildCvList)
-  cvList.clear();
-  cvList.append(version);
+  // The PoM addresses to try. The TT bits only determine the order. The lift decoder has a given PoM address
+  ScannedDecoder *decoder = found[decoderIndex];
+  candidates.clear();
+  if (decoder->givenPomAddress > 0) addCandidates(POM_ACCESSORY);
+  else if (decoder->rsBusType == ACCESSORY_DECODER) {
+    addCandidates(POM_ACCESSORY);
+    addCandidates(POM_GBM);
+    addCandidates(POM_IO24);
+  }
+  else {
+    addCandidates(POM_GBM);
+    addCandidates(POM_ACCESSORY);
+    addCandidates(POM_IO24);
+  }
   candidateIndex = 0;
+  if (candidates.isEmpty()) noPomAnswer();
+  else startCandidate();
+}
+
+// The stations for this kind of decoder: the last successful one first, then the others
+void DecoderScanner::addCandidates(pomType_t pomType)
+{
+  for (Station *station : stations)
+    if (station->connected && station->settings.pom[pomType] && (station->number == lastSuccessfulStation)) candidates.append({station, pomType});
+  for (Station *station : stations)
+    if (station->connected && station->settings.pom[pomType] && (station->number != lastSuccessfulStation)) candidates.append({station, pomType});
+}
+
+// First one CV only. The other CVs are added once this CV has been received (see buildCvList). This is CV7, or CV10
+// if we have to check that the decoder that answers is indeed the decoder with this RS-Bus address
+void DecoderScanner::startCandidate()
+{
+  ScannedDecoder *decoder = found[decoderIndex];
+  decoder->pomType = candidates[candidateIndex].pomType;
+  bool checkRsAddress = (decoder->rsBusType == FEEDBACK_DECODER) && (decoder->pomType == POM_ACCESSORY);
+  cvList.clear();
+  cvList.append(checkRsAddress ? myRSAddr : version);
   cvIndex = 0;
   attempt = 0;
   rereads = 0;
   sendPomRead();
 }
 
+// No (valid) answer from this candidate: try the next one, after the quiet time
+void DecoderScanner::nextCandidate()
+{
+  candidateIndex++;
+  if (candidateIndex < candidates.count()) startTimeout(QUIET_TIME, NEXT_CANDIDATE);
+  else noPomAnswer();
+}
+
+// Without any answer the decoder is omitted
+void DecoderScanner::noPomAnswer()
+{
+  ScannedDecoder *decoder = found[decoderIndex];
+  if (decoder->givenPomAddress > 0) noAnswer.append(QString("PoM %1").arg(decoder->givenPomAddress));
+  else {
+    Station *station = stationWithNumber(decoder->rsStation);
+    noAnswer.append(QString("RS-Bus %1 (%2)").arg(decoder->rsAddress).arg(station ? station->settings.ipAddress : QString()));
+  }
+  startTimeout(QUIET_TIME, NEXT_DECODER);
+}
+
 // The CVs needed for the table first (RSFEC second, for the FEC guard time), then the CVs chosen by the user
 void DecoderScanner::buildCvList(ScannedDecoder *decoder)
 {
   cvList.append(RSFEC);
+  if (!cvList.contains(version)) cvList.append(version);        // CV10 was read first
   cvList.append(DecType);
-  cvList.append(SkipUnEven);
-  if (decoder->rsBusType == ACCESSORY_DECODER) {
-    if (decoder->getCv(version) >= 20) {
+  if (decoder->pomType != POM_IO24) cvList.append(SkipUnEven);
+  if (decoder->pomType == POM_ACCESSORY) {
+    int cv7 = decoder->getCv(version);
+    if ((cv7 < 0) || (cv7 >= 20)) {
       cvList.append(SwitchCount);
       cvList.append(SwitchType);
     }
@@ -592,7 +682,7 @@ void DecoderScanner::sendPomRead()
 {
   ScannedDecoder *decoder = found[decoderIndex];
   Station *station;
-  if (cvIndex == 0) station = candidates[candidateIndex];
+  if (cvIndex == 0) station = candidates[candidateIndex].station;
   else station = stationWithNumber(decoder->pomStation);
   int cv = cvList[cvIndex];
   QString text = QString("Decoder %1 of %2 (RS-Bus address %3, PoM address %4): CV%5 via command station %6")
@@ -611,7 +701,7 @@ void DecoderScanner::pomAnswer(Station *station, int rsAddress, int nibble, int 
   if (!waitingForAnswer) return;
   ScannedDecoder *decoder = found[decoderIndex];
   if ((decoder->rsStation != 0) && (station->number != decoder->rsStation)) return;
-  bool ownAddress = (decoder->rsBusType == FEEDBACK_DECODER) && (rsAddress == decoder->rsAddress);   // Old GBM firmware
+  bool ownAddress = (decoder->pomType == POM_GBM) && (rsAddress == decoder->rsAddress);   // Old GBM firmware
   if ((rsAddress != RS_BUS_FEEDBACK_ADDRESS) && !ownAddress) return;
   if (nibble == 0) {
     lowNibble = data & 0x0F;
@@ -624,17 +714,22 @@ void DecoderScanner::pomAnswer(Station *station, int rsAddress, int nibble, int 
   int value = ((data & 0x0F) << 4) + lowNibble;
   int cv = cvList[cvIndex];
   // A value that is not possible is read again, after the quiet time
-  if (!isPlausible(cv, value, decoder->rsBusType) && (rereads < MAX_REREADS)) {
+  if (!isPlausible(cv, value, decoder->pomType) && (rereads < MAX_REREADS)) {
     rereads++;
     startTimeout(QUIET_TIME, RESEND);
+    return;
+  }
+  // Another decoder answers: an accessory decoder with this decoder address, but with a different RS-Bus address
+  if ((cvIndex == 0) && (cv == myRSAddr) && (value != decoder->rsAddress)) {
+    nextCandidate();
     return;
   }
   decoder->setCv(cv, value);
   if (decoder->rsStation == 0) decoder->rsStation = station->number;   // A decoder with a given PoM address
   if (cvIndex == 0) {
-    Station *pomStation = candidates[candidateIndex];
+    Station *pomStation = candidates[candidateIndex].station;
     decoder->pomStation = pomStation->number;
-    decoder->pomIpAddress = pomStation->ipAddress;
+    decoder->pomIpAddress = pomStation->settings.ipAddress;
     lastSuccessfulStation = pomStation->number;
     buildCvList(decoder);
     if (decoder->givenPomAddress > 0) liftRows.append(decoder);
@@ -644,7 +739,7 @@ void DecoderScanner::pomAnswer(Station *station, int rsAddress, int nibble, int 
     }
   }
   else emit scannerUpdatedDecoder(decoder);
-  // The FEC guard time after CV7 (RSFEC is not known yet), and if the decoder repeats its answers (RSFEC > 0)
+  // The FEC guard time after the first CV (RSFEC is not known yet), and if the decoder repeats its answers (RSFEC > 0)
   if ((cvIndex == 0) || (decoder->getCv(RSFEC) > 0)) startTimeout(FEC_GUARD_TIME, NEXT_CV);
   else nextCv();
 }
@@ -662,12 +757,10 @@ void DecoderScanner::nextCv()
   // given PoM address this includes its first RS-Bus address. The TT bits are not checked, since the RSbus library
   // sends "feedback decoder" messages by default (RSbus.h), for example for the lift decoder
   ScannedDecoder *decoder = found[decoderIndex];
-  if (decoder->rsBusType == ACCESSORY_DECODER) {
-    int last = decoder->rsAddress + decoder->rsAddressCount() - 1;
-    for (ScannedDecoder *other : found) {
-      if ((other != decoder) && (other->rsStation == decoder->rsStation) &&
-          (other->rsAddress >= decoder->rsAddress) && (other->rsAddress <= last)) other->skip = true;
-    }
+  int last = decoder->rsAddress + decoder->rsAddressCount() - 1;
+  for (ScannedDecoder *other : found) {
+    if ((other != decoder) && (other->rsStation == decoder->rsStation) &&
+        (other->rsAddress >= decoder->rsAddress) && (other->rsAddress <= last)) other->skip = true;
   }
   if (decoder->givenPomAddress > 0) addLiftIr(decoder);
   nextDecoder();
@@ -711,18 +804,7 @@ void DecoderScanner::pomTimeout()
   attempt = 0;
   rereads = 0;
   if (cvIndex == 0) {
-    // No answer on CV7 via this station: try the next one. Without any answer the decoder is omitted
-    candidateIndex++;
-    if (candidateIndex < candidates.count()) startTimeout(QUIET_TIME, RESEND);
-    else {
-      ScannedDecoder *decoder = found[decoderIndex];
-      if (decoder->givenPomAddress > 0) noAnswer.append(QString("PoM %1").arg(decoder->givenPomAddress));
-      else {
-        Station *station = stationWithNumber(decoder->rsStation);
-        noAnswer.append(QString("RS-Bus %1 (%2)").arg(decoder->rsAddress).arg(station ? station->ipAddress : QString()));
-      }
-      startTimeout(QUIET_TIME, NEXT_DECODER);
-    }
+    nextCandidate();
     return;
   }
   // No answer for this CV: the value stays unknown ("?")
@@ -736,6 +818,7 @@ void DecoderScanner::pomTimeout()
 // ************************************************************************************************************
 void DecoderScanner::stationAnswer(Station *station, int rsAddress, int nibble, int data, int ttBits)
 {
+  if (!station->settings.rsBus) return;                  // For example a Yamorc: it reports feedback that does not exist
   if (phase == RSBUS_DATA) rsBusAnswer(station, rsAddress, ttBits);
   else if (phase == POM_READ) pomAnswer(station, rsAddress, nibble, data);
 }
@@ -745,7 +828,7 @@ void DecoderScanner::stationAnswer(Station *station, int rsAddress, int nibble, 
 void DecoderScanner::stationSendError(Station *station, const QString &text)
 {
   if ((phase == RSBUS_DATA) && (station == stations[rsStationIndex])) {
-    problems.append(QString("Command station %1 (%2): %3").arg(station->number).arg(station->ipAddress, text));
+    problems.append(QString("Command station %1 (%2): %3").arg(station->number).arg(station->settings.ipAddress, text));
     nextRsStation();
   }
 }
